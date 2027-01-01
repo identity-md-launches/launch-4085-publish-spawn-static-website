@@ -36,7 +36,10 @@ Publish the folder `dist/`. All its asset paths are relative, so it also works u
 - All text from the stream is escaped, including event texts and the names of robots, towns and new tribes, which the original put in the page as they came.
 - Dates in the Chronicle are always in English.
 - The card's Close button is no longer rebuilt several times a second, so a slow press works.
-- Small layout fixes for narrow, low and notched screens.
+- Layout fixes for narrow, low, mid-width and notched screens. Panels make room for each other as the world grows.
+- The portraits in the strip of ages are real buttons: 24 by 24 pixels, named, and reachable with the keyboard.
+- While a card is open, big announcements stay in the feed only, so they do not cover the card.
+- Tribe names in panels use a lighter mix of the tribe colour, so they can be read.
 
 ## Checks
 
@@ -48,4 +51,4 @@ PLAYWRIGHT=/path/to/playwright/index.mjs npm run test:browser
 
 `test:browser` opens `dist/` in Chromium against the real stream, so it needs the network and a copy of Playwright installed elsewhere. Results and limits are in `VALIDATION.md`.
 
-Result on 1 January 2027: build, type check, 6 of 6 connection tests, 37 of 37 browser checks and 16 of 16 design probe checks passed.
+Result on 1 January 2027: build, type check, 6 of 6 connection tests, 65 of 65 browser checks and 16 of 16 design probe checks passed.

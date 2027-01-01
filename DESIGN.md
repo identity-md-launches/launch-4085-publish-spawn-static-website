@@ -11,10 +11,10 @@ SPAWN is a screen to watch, not a page to read. The live pixel map fills the who
 | Value | Job |
 | --- | --- |
 | `#0d0d2b` | Page and banner background |
-| `#12112f` | Dialogs. With alpha (`e0`, `e8`, `f2`) the floating panels: header, tribe list, feed, ages, card |
+| `#12112f` | Dialogs. With alpha (`e8`, `f2`) the floating panels: header, tribe list, feed, ages, card |
 | `#16153a` | Buttons, small map frame, text on gold |
 | `#0a0a22` | Lower edge of buttons |
-| `#24225a` | Button hover |
+| `#24225a` | Button hover (`#34326b` on a portrait in the strip of ages) |
 | `#ffd94a` / `#b8892a` | Gold accent and its lower edge: name plate, pressed toggle, reached ages, dialog top |
 | `#ffffff` | Main text, focus ring |
 | `#c9c6f0`, `#b9b6e6`, `#a9a6da` | Secondary text: card prose, tribe status, labels and times |
@@ -22,7 +22,9 @@ SPAWN is a screen to watch, not a page to read. The live pixel map fills the who
 | `#7c1735ee` | Feed entry for war, betrayal and other dramatic news |
 | `#080820cc` | Dialog backdrop |
 
-Tribe colours come from `TRIBES` in `site/sim.js` and reach the CSS as `--k` on `#rank button`, `#feed li` and `#card`. Do not copy them into the stylesheet.
+Tribe colours come from `TRIBES` in `site/sim.js` and reach the CSS as `--k` on `#rank button`, `#feed li` and `#card`. Names written by `span()` in `site/main.js` carry their own `--k`. Do not copy the colours into the stylesheet.
+
+The pure tribe colour is for edges, bars, the card title, the announcement and the map. Small tribe names (`#rank b`, `#feed b`, `#logl b`, `#card dd b`) use `color-mix(in srgb, var(--k) 70%, white)`, which keeps every tribe at 4.8:1 or better on its panel, even over a white map. In the dark red `.hot` feed entries names are white.
 
 ## Typography
 
@@ -42,7 +44,7 @@ Local WOFF2 files in `site/fonts/`, declared at the top of `site/style.css`:
 | Dialog title, banner text | 28px |
 | Announcement (`#big`) | `clamp(24px, 3.4vw, 46px)` |
 
-The header uses tabular numbers because its values change all the time. Long tribe names and statuses end in an ellipsis; the card shows the full text.
+The header uses tabular numbers because its values change all the time. Long statuses end in an ellipsis; the card shows the full text. Tribe names are never shortened: every name the simulation can form fits on one line from 320px up, and a longer one wraps.
 
 ## Layout
 
@@ -51,17 +53,22 @@ All panels are `position: fixed` on top of `canvas#c`. Edge margin is 16px, or 8
 | Area | Desktop | 820px and below |
 | --- | --- | --- |
 | `header` | top left | top left, viewer count hidden |
-| `#rank` | column of 212px at the left | 4 by 2 grid under the header, status line hidden |
-| `#feed` | 290px, top right, up to 6 | under the tribes, newest 2 |
-| `#card` | 250px, right of the tribes | bottom left, at most 210px |
+| `#rank` | column of 212px at the left | 4 by 2 grid under the header, 3 by 3 below 390px; status line hidden |
+| `#feed` | 290px, top right, up to 6 | under the tribes, newest 2, newest 1 below 390px; beside the card when one is open |
+| `#card` | 250px, right of the tribes | bottom left, at most 210px, never higher than the tribes |
 | `#side` | 216px, bottom right | 148px, above the ages |
-| `#dock` | centred at the bottom | full width at the bottom |
+| `#dock` | centred at the bottom | full width at the bottom; an age with tribes in it is three times as wide |
+| `#big` | between the tribes and the feed | under the feed |
+
+`--ages`, `--rank` and `--feed` on the root hold the measured heights of those three parts. A `ResizeObserver` at the end of `site/main.js` keeps them current. At 820px and below `body` derives `--top` (where the tribes end), `--low` (where the strip of ages starts) and `--card` (card width) from them. Place new panels with these, not with fixed numbers.
 
 Other breakpoints:
 
+- 1199px and below: the announcement sits exactly between the tribes and the feed.
 - 1100px and below: narrower ages.
-- 350px and below: tighter tribe buttons and smaller portraits.
-- 520px high and below (a phone held sideways): the small map and its buttons sit side by side above the ages, and the card scrolls. Together with 820px and below, the feed shows one wider entry.
+- 821 to 1047px and 1101 to 1167px: a centred strip would run under the buttons, so it stands 16px to their left.
+- 389px and below: three columns of tribes. At 640px high and below as well, the feed stands left of the buttons, there is no announcement, and an open card hides the small map.
+- 520px high and below (a phone held sideways): the small map and its buttons sit side by side above the ages, and the card scrolls. Together with 820px and below, the feed shows one wider entry; together with 640px and below, an open card hides the small map and there is no announcement.
 
 Bottom panels add `env(safe-area-inset-bottom)` at 820px and below and in the low layout. The card never grows past the window; it scrolls.
 
@@ -76,9 +83,10 @@ Square corners everywhere. A 4px coloured left edge marks tribe-owned panels, a 
 ## Components
 
 - **Button**: the plain `button` element. 44px high, hover only where the device can hover, 3px white focus ring. A toggle sets `aria-pressed` and turns gold. The card's Close button is the one compact size, 32px high.
-- **Tribe button**: built in `rows` in `site/main.js`. Portrait, name, robots, status and a 3px bar for progress to the next age. Opens the card. `.out` fades a tribe in exile. Its focus ring is drawn inside because the list can scroll.
-- **Card** (`#card`): one container for tribe, town and robot, filled by `card()`. Only the facts are replaced while it is open; the Close button stays in place, and closing with it returns focus to the tribe button. Escape closes it too.
-- **Feed entry and announcement**: `feed()` and `shout()` in `site/main.js`. Both take HTML, so every value from the stream goes through `esc()` or `span()` first.
+- **Tribe button**: built in `rows` in `site/main.js`. Portrait, name, robots, status and a 3px bar for progress to the next age. Opens the card. `.out` fades only the portrait of a tribe in exile, the text stays readable. Its focus ring is drawn inside because the list can scroll.
+- **Portrait** (`#ages button`): built in `faces`. A 24 by 24px button around the portrait, named after the tribe. Opens the same card as the tribe button. Portraits wrap inside their age.
+- **Card** (`#card`): one container for tribe, town and robot, filled by `card()`. Only the facts are replaced while it is open; the Close button stays in place, and closing with it returns focus to the tribe button or portrait that opened it. Escape closes it too.
+- **Feed entry and announcement**: `feed()` and `shout()` in `site/main.js`. Both take HTML, so every value from the stream goes through `esc()` or `span()` first. The announcement is hidden while a card is open, because the feed carries the same event. "Signal lost" has the class `signal`: it shows even then, on a solid panel, and goes as soon as the world is back.
 - **Dialog**: native `dialog` with an `h2`, content and a `form method="dialog"` with Close. Styled once on the element. Used by `#logd` (Chronicle) and `#aboutd` (About). Closes with the button, Escape or a click outside.
 - **Banner** (`#load`): "Joining the world" at first, "The world is out of reach. Trying again" while the stream is down. Everything behind it is `inert`.
 
