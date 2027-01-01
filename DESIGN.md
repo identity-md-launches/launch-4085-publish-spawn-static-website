@@ -54,21 +54,22 @@ All panels are `position: fixed` on top of `canvas#c`. Edge margin is 16px, or 8
 | --- | --- | --- |
 | `header` | top left | top left, viewer count hidden |
 | `#rank` | column of 212px at the left | 4 by 2 grid under the header, 3 by 3 below 390px; status line hidden |
-| `#feed` | 290px, top right, up to 6 | under the tribes, newest 2, newest 1 below 390px; beside the card when one is open |
+| `#feed` | 290px, top right, up to 6; ends above the controls and scrolls | under the tribes, newest 2, newest 1 below 390px; beside the card when one is open; ends above the controls and scrolls |
 | `#card` | 250px, right of the tribes | bottom left, at most 210px, never higher than the tribes |
 | `#side` | 216px, bottom right | 148px, above the ages |
 | `#dock` | centred at the bottom | full width at the bottom; an age with tribes in it is three times as wide |
 | `#big` | between the tribes and the feed | under the feed |
 
-`--ages`, `--rank` and `--feed` on the root hold the measured heights of those three parts. A `ResizeObserver` at the end of `site/main.js` keeps them current. At 820px and below `body` derives `--top` (where the tribes end), `--low` (where the strip of ages starts) and `--card` (card width) from them. Place new panels with these, not with fixed numbers.
+`--ages`, `--rank`, `--feed` and `--side` on the root hold the measured heights of those four parts. A `ResizeObserver` at the end of `site/main.js` keeps them current. At 820px and below `body` derives `--top` (where the tribes end), `--low` (where the strip of ages starts) and `--card` (card width) from them. Place new panels with these, not with fixed numbers. The feed has a `max-height` from them in every layout: to 8px above the controls where it stands over them, and to the strip of ages where it stands left of them.
 
 Other breakpoints:
 
 - 1199px and below: the announcement sits exactly between the tribes and the feed.
 - 1100px and below: narrower ages.
 - 821 to 1047px and 1101 to 1167px: a centred strip would run under the buttons, so it stands 16px to their left.
+- 820px and below, 521 to 700px high: the announcement stands left of the controls, because a full feed brings it down to their height.
 - 389px and below: three columns of tribes. At 640px high and below as well, the feed stands left of the buttons, there is no announcement, and an open card hides the small map.
-- 520px high and below (a phone held sideways): the small map and its buttons sit side by side above the ages, and the card scrolls. Together with 820px and below, the feed shows one wider entry; together with 640px and below, an open card hides the small map and there is no announcement.
+- 520px high and below (a phone held sideways): the small map and its buttons sit side by side above the ages, and the card scrolls. Together with 820px and below, the feed shows one entry left of the controls, and an open card hides the small map; together with 640px and below, there is no announcement.
 
 Bottom panels add `env(safe-area-inset-bottom)` at 820px and below and in the low layout. The card never grows past the window; it scrolls.
 
@@ -86,6 +87,7 @@ Square corners everywhere. A 4px coloured left edge marks tribe-owned panels, a 
 - **Tribe button**: built in `rows` in `site/main.js`. Portrait, name, robots, status and a 3px bar for progress to the next age. Opens the card. `.out` fades only the portrait of a tribe in exile, the text stays readable. Its focus ring is drawn inside because the list can scroll.
 - **Portrait** (`#ages button`): built in `faces`. A 24 by 24px button around the portrait, named after the tribe. Opens the same card as the tribe button. Portraits wrap inside their age.
 - **Card** (`#card`): one container for tribe, town and robot, filled by `card()`. Only the facts are replaced while it is open; the Close button stays in place, and closing with it returns focus to the tribe button or portrait that opened it. Escape closes it too.
+- **Feed**: newest entry first. It scrolls with a thin gold scrollbar, like the Chronicle, and a new entry does not move what is being read.
 - **Feed entry and announcement**: `feed()` and `shout()` in `site/main.js`. Both take HTML, so every value from the stream goes through `esc()` or `span()` first. The announcement is hidden while a card is open, because the feed carries the same event. "Signal lost" has the class `signal`: it shows even then, on a solid panel, and goes as soon as the world is back.
 - **Dialog**: native `dialog` with an `h2`, content and a `form method="dialog"` with Close. Styled once on the element. Used by `#logd` (Chronicle) and `#aboutd` (About). Closes with the button, Escape or a click outside.
 - **Banner** (`#load`): "Joining the world" at first, "The world is out of reach. Trying again" while the stream is down. Everything behind it is `inert`.

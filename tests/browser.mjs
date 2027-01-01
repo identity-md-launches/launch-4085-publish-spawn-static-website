@@ -62,19 +62,27 @@ const swap = p => p.addInitScript(([live, to]) => { const Real = EventSource; wi
 }
 // 3. Layout: nothing that floats may cover something else, with and without an open card, while a war is announced
 const SAY = { k: 'say', a: 0, b: 7, text: 'MIST, the wood is noted. Echomere fell while we traded gifts. Now we march on Skyvo’s town together, or we talk no more.' }, WAR = { k: 'war', a: 4, b: 1, text: 'declares war on' };
+const SAYS = [SAY, { ...SAY, a: 7, b: 0, text: SAY.text.replace('MIST', 'FABLE') }];
+// The last line of the feed can be reached: swiped up if the feed is longer than its place, it is on top there
+const lastLine = async (p, c, touch) => {
+  const at = await p.evaluate(() => { const f = document.querySelector('#feed'), r = f.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, more: f.scrollHeight - f.clientHeight }; });
+  if (at.more > 0) { if (touch) { const s = await c.newCDPSession(p); const send = (type, y) => s.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: at.x, y }] }); for (let i = 0; i < 4; i++) { await send('touchStart', at.y); for (let d = 10; d <= 120; d += 10) { await send('touchMove', at.y - d); await wait(16); } await send('touchEnd'); await wait(100); } } else { await p.mouse.move(at.x, at.y); await p.mouse.wheel(0, 2000); } await wait(250); }
+  return p.evaluate(() => { const f = document.querySelector('#feed'), li = [...f.children].filter(e => e.checkVisibility()).pop(), g = document.createRange(); g.selectNodeContents(li); const r = [...g.getClientRects()].pop(), t = document.elementFromPoint(r.left + 3, r.top + r.height / 2), ok = !!t && li.contains(t); f.scrollTop = 0; return ok; });
+};
 const overlaps = () => {
   const box = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, all = new Map(); for (const s of ['header', '#rank', '#feed', '#card', '#ages', '#side']) { const e = document.querySelector(s); if (e.checkVisibility()) all.set(s, box(e)); }
   const big = document.querySelector('#big'); if (big.classList.contains('on') && big.checkVisibility({ visibilityProperty: true })) { const r = document.createRange(); r.selectNodeContents(big); all.set('#big', box(r)); }
   const k = [...all], bad = []; k.forEach(([n, a], i) => { if (a[0] < 0 || a[2] > innerWidth || a[3] > innerHeight) bad.push(`${n} leaves the screen`); for (const [m, b] of k.slice(i + 1)) if (Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > .5 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > .5) bad.push(`${n} on ${m}`); });
   for (const e of document.querySelectorAll('#ages b, #ages button, #ctl button')) { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!(t && (e.contains(t) || t.contains(e)))) bad.push(`${e.textContent || e.title} is covered`); } return bad;
 };
-const SIZES = [[821, 720], [912, 720], [1024, 768], [1047, 768], [1101, 800], [1167, 800], [1440, 900], [320, 568], [320, 700], [351, 700], [375, 667], [390, 667], [390, 844], [768, 1024], [568, 320], [667, 375], [812, 375], [844, 390]];
+const SIZES = [[821, 720], [912, 720], [1024, 768], [1047, 768], [1101, 800], [1167, 800], [1440, 900], [320, 568], [320, 700], [351, 700], [375, 667], [390, 600], [390, 667], [390, 844], [768, 1024], [568, 320], [740, 360], [667, 375], [812, 375], [844, 390]];
 await Promise.all([0, 1, 2, 3, 4, 5].map(async lane => {
   for (const [width, height] of SIZES.filter((_, i) => i % 6 === lane)) {
     const { p, c } = await open({ viewport: { width, height }, hasTouch: width < 850, isMobile: width < 850 }); await joined(p); const say = l => p.evaluate(l => __w.w.events.push(...l), l);
     await say([SAY, WAR]); await wait(700); const bad = await p.evaluate(overlaps); await snap(p, `layout-${width}x${height}`);
+    const long = async when => { await say(SAYS); await wait(700); bad.push(...(await p.evaluate(overlaps)).map(b => `${b} with two messages${when}`)); await snap(p, `layout-${width}x${height}-messages${when && '-card'}`); if (!await lastLine(p, c, width < 850)) bad.push(`the end of the feed cannot be read${when}`); }; await long('');
     await p.evaluate(() => { const m = __w.w.minds[4]; m.thought = 'The river crossing is lost and my stores are thin. If I strike alone I lose two towns. With a friend beside me the north falls before winter.'; m.plan = 'Gather wood for two days, ask for archers, then march at dawn and hold the town.'; [...document.querySelectorAll('#rank button')].find(b => b.textContent.startsWith('GEMMA')).click(); });
-    await say([SAY, WAR]); await wait(700); bad.push(...(await p.evaluate(overlaps)).map(b => `${b} with a card open`)); await snap(p, `layout-${width}x${height}-card`);
+    await say([SAY, WAR]); await wait(700); bad.push(...(await p.evaluate(overlaps)).map(b => `${b} with a card open`)); await snap(p, `layout-${width}x${height}-card`); await long(' with a card open');
     // With GEMMA open, another tribe is one press away
     const next = p.locator('#rank button:visible', { hasText: 'MIST' }), at = await next.boundingBox(); if (at) { await p.mouse.click(at.x + at.width / 2, at.y + at.height / 2); if (await p.locator('#card h2').innerText() !== 'MIST') bad.push('MIST cannot be pressed'); }
     check(`layout ${width} by ${height}: nothing is covered`, !bad.length, bad.join(', ')); await c.close();
