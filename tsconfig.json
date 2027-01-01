@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler", "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "allowJs": true, "checkJs": false, "strict": true, "noEmit": true, "types": []
+  },
+  "files": ["site/main.js", "site/stream.js"]
+}
